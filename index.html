@@ -1,0 +1,471 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Festiva — Cultural Events Platform (Demo)</title>
+<style>
+  /* ===== Reset & Base ===== */
+  :root{
+    --bg:#f7fafc; --card:#ffffff; --muted:#6b7280; --accent:#4f46e5;
+    --success:#16a34a; --danger:#ef4444;
+    --radius:12px;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial;color:#111827;background:var(--bg);-webkit-font-smoothing:antialiased}
+  a{color:inherit;text-decoration:none}
+  .container{max-width:1100px;margin:28px auto;padding:16px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+  h1{font-size:22px;margin:0}
+  p.lead{margin:6px 0 0;color:var(--muted);font-size:14px}
+
+  /* ===== Layout ===== */
+  .grid{display:grid;grid-template-columns:1fr;gap:16px}
+  @media(min-width:900px){ .grid{grid-template-columns:2fr 1fr} }
+  .card{background:var(--card);border-radius:var(--radius);padding:14px;box-shadow:0 6px 18px rgba(15,23,42,0.06)}
+  .row{display:flex;gap:12px;align-items:center}
+  .btn{display:inline-block;padding:8px 12px;border-radius:8px;border:0;cursor:pointer}
+  .btn-primary{background:var(--accent);color:#fff}
+  .btn-ghost{background:transparent;border:1px solid #e6e9ef;color:var(--muted)}
+  .muted{color:var(--muted);font-size:13px}
+
+  /* ===== Event list ===== */
+  .event{padding:12px;border-radius:10px;border:1px solid #eef2ff;background:linear-gradient(180deg,#fff,#fbfdff)}
+  .event + .event{margin-top:10px}
+  .event-title{font-weight:600}
+  .meta{font-size:13px;color:var(--muted);margin-top:6px}
+  .event-actions{margin-left:auto;display:flex;gap:8px;align-items:center}
+
+  /* ===== Aside widgets ===== */
+  .aside .small{font-size:13px;color:var(--muted)}
+  .gallery-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}
+  .gallery-grid img{width:100%;height:68px;object-fit:cover;border-radius:8px}
+
+  /* ===== Modal ===== */
+  .overlay{position:fixed;inset:0;background:rgba(2,6,23,0.5);display:flex;align-items:center;justify-content:center;padding:20px;z-index:60}
+  .modal{width:100%;max-width:760px;background:#fff;border-radius:12px;padding:18px;box-shadow:0 10px 30px rgba(2,6,23,0.35)}
+  .modal h3{margin:0 0 6px}
+  .close{background:transparent;border:0;font-size:16px;cursor:pointer;color:var(--muted)}
+
+  /* ===== Forms ===== */
+  input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid #e6e9ef;font-size:14px}
+  label{font-size:13px;color:var(--muted);display:block;margin-bottom:6px}
+  .form-row{display:flex;gap:8px}
+  .form-row > *{flex:1}
+
+  /* ===== Tiny styles ===== */
+  .pill{font-size:12px;padding:6px 8px;border-radius:999px;background:#f3f4f6;color:#111}
+  .artist-btn{font-size:13px;padding:6px 8px;border-radius:8px;border:1px solid #eef2ff;background:transparent;cursor:pointer}
+  .info-block{padding:10px;border-radius:8px;background:#f8fafc;border:1px solid #eef2ff}
+  .countdown{font-weight:600;color:var(--accent)}
+  .regs-list{max-height:180px;overflow:auto;margin-top:8px}
+</style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <h1>Festiva</h1>
+        <p class="lead">Discover local cultural events, performers, and register for shows — demo (no backend).</p>
+      </div>
+      <div class="row">
+        <input id="search" placeholder="Search events or performers" style="padding:8px 10px;border-radius:8px;border:1px solid #e6e9ef" />
+        <button id="open-admin" class="btn btn-ghost">Admin</button>
+      </div>
+    </header>
+
+    <main class="grid">
+      <!-- LEFT: Events -->
+      <section>
+        <div class="card">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px">
+            <h2 style="margin:0;font-size:18px">Events</h2>
+            <div class="muted">(<span id="count-events">0</span>)</div>
+            <div style="margin-left:auto" class="muted">Sorted by date</div>
+          </div>
+
+          <div id="events-list"></div>
+        </div>
+
+        <div style="height:16px"></div>
+
+        <!-- Gallery -->
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">Gallery</h3>
+          <p class="muted" style="margin:0 0 8px 0">Photos from past events (sample)</p>
+          <div class="gallery-grid" id="gallery">
+            <!-- sample images inserted by JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: Aside -->
+      <aside class="aside">
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">Upcoming</h3>
+          <div id="upcoming-list" class="small"></div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">Featured Artist</h3>
+          <div id="featured-artist" class="info-block">
+            <!-- artist info -->
+          </div>
+        </div>
+
+        <div style="height:12px"></div>
+
+        <div class="card">
+          <h3 style="margin:0 0 8px 0">About</h3>
+          <p class="muted" style="margin:0">Festiva demo: a small, responsive front-end showcasing events, artist profiles, registration, and a lightweight admin panel for adding demo events.</p>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ===== Event Modal ===== -->
+  <div id="modal-root" style="display:none"></div>
+
+<script>
+/* ======= Demo data & storage helpers ======= */
+const SAMPLE_ARTISTS = {
+  p1: { id:'p1', name:'Rama Iyer', bio:'Vocalist & composer with 15+ years experience', socials:{instagram:'#',facebook:'#'} },
+  p2: { id:'p2', name:'Sana Rao', bio:'Violinist and experimental composer', socials:{instagram:'#'} },
+  p3: { id:'p3', name:'Tribal Troupe', bio:'Traditional folk ensemble (20 members)', socials:{} }
+};
+
+const SAMPLE_EVENTS = [
+  { id:'e1', title:'Classical Evening: Raag & Rhyme', date:'2025-12-20', start:'18:00', end:'20:00', venue:'Main Auditorium', performers:['p1','p2'], description:'A soulful evening of classical music from local maestros.' },
+  { id:'e2', title:'Folk Dance Night', date:'2026-01-05', start:'17:00', end:'19:30', venue:'Open Ground', performers:['p3'], description:'Traditional folk dances from across the region.' },
+  { id:'e3', title:'Youth Fusion Fest', date:'2026-02-10', start:'16:00', end:'21:00', venue:'Cultural Plaza', performers:['p2'], description:'Modern fusion music and experimental pieces by emerging artists.' }
+];
+
+const GALLERY_IMAGES = [
+  'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=800&q=60',
+  'https://images.unsplash.com/photo-1506152983158-6b587f7d3d36?w=800&q=60',
+  'https://images.unsplash.com/photo-1482192505345-5655af888cc4?w=800&q=60',
+  'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&q=60',
+  'https://images.unsplash.com/photo-1508921912186-1d1a45ebb3c1?w=800&q=60',
+  'https://images.unsplash.com/photo-1492684223066-81342ee5ff30?w=800&q=60'
+];
+
+const STORAGE_KEYS = { EVENTS:'festiva_events_v1', REGS:'festiva_regs_v1' };
+
+function loadEvents(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEYS.EVENTS);
+    if(!raw) return SAMPLE_EVENTS.slice();
+    return JSON.parse(raw);
+  }catch(e){ return SAMPLE_EVENTS.slice(); }
+}
+function saveEvents(events){
+  localStorage.setItem(STORAGE_KEYS.EVENTS, JSON.stringify(events));
+}
+function loadRegs(){ try{ return JSON.parse(localStorage.getItem(STORAGE_KEYS.REGS) || '{}') }catch(e){ return {} } }
+function saveRegs(regs){ localStorage.setItem(STORAGE_KEYS.REGS, JSON.stringify(regs)) }
+
+/* ======= App state ======= */
+let EVENTS = loadEvents();
+let REGS = loadRegs();
+let ARTISTS = {...SAMPLE_ARTISTS};
+let countdownTimers = {}; // hold intervals
+
+/* ======= Helpers ======= */
+function toDateISO(dateStr, timeStr='00:00'){
+  // dateStr 'YYYY-MM-DD' timeStr 'HH:MM'
+  return new Date(dateStr + 'T' + timeStr + ':00');
+}
+function daysBetween(a,b){ return Math.ceil((b-a)/(1000*60*60*24)); }
+function formatDate(dStr){
+  const d = new Date(dStr);
+  return d.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
+}
+function buildEl(html){ const wrap=document.createElement('div'); wrap.innerHTML=html.trim(); return wrap.firstChild; }
+
+/* ======= Rendering ======= */
+const eventsListEl = document.getElementById('events-list');
+const upcomingListEl = document.getElementById('upcoming-list');
+const galleryEl = document.getElementById('gallery');
+const featuredArtistEl = document.getElementById('featured-artist');
+const countEventsEl = document.getElementById('count-events');
+
+function renderGallery(){
+  galleryEl.innerHTML = '';
+  GALLERY_IMAGES.slice(0,6).forEach(src=>{
+    const img = document.createElement('img');
+    img.src = src;
+    img.loading = 'lazy';
+    galleryEl.appendChild(img);
+  });
+}
+
+function renderFeaturedArtist(){
+  const keys = Object.keys(ARTISTS);
+  const first = ARTISTS[keys[0]];
+  featuredArtistEl.innerHTML = `<strong>${first.name}</strong><div class="muted" style="margin-top:6px">${first.bio}</div>
+    <div style="margin-top:8px"><button class="artist-btn" onclick="openArtist('${first.id}')">View profile</button></div>`;
+}
+
+// render upcoming (next 3 by date)
+function renderUpcoming(){
+  const upcoming = EVENTS.slice().sort((a,b)=>new Date(a.date)-new Date(b.date)).slice(0,3);
+  upcomingListEl.innerHTML = upcoming.map(e => `<div style="display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px dashed #f1f5f9"><div style="font-weight:600">${e.title}</div><div class="muted">${e.date}</div></div>`).join('');
+}
+
+// render events list
+function renderEvents(filterText=''){
+  // clear timers
+  Object.values(countdownTimers).forEach(i=>clearInterval(i));
+  countdownTimers = {};
+
+  const filtered = EVENTS.slice().filter(ev=>{
+    const q = filterText.trim().toLowerCase();
+    if(!q) return true;
+    const inTitle = ev.title.toLowerCase().includes(q);
+    const inDesc = (ev.description || '').toLowerCase().includes(q);
+    const inArtist = (ev.performers || []).some(pid => (ARTISTS[pid]?.name || '').toLowerCase().includes(q));
+    return inTitle || inDesc || inArtist;
+  }).sort((a,b)=>new Date(a.date)-new Date(b.date));
+
+  countEventsEl.textContent = filtered.length;
+
+  eventsListEl.innerHTML = '';
+  filtered.forEach(ev => {
+    const div = document.createElement('div');
+    div.className = 'event';
+    div.innerHTML = `
+      <div style="display:flex;align-items:flex-start;gap:12px">
+        <div style="min-width:72px">
+          <div class="pill">${ev.date}</div>
+          <div class="muted" style="margin-top:6px;font-size:12px">${ev.venue}</div>
+        </div>
+        <div style="flex:1">
+          <div style="display:flex;align-items:center">
+            <div class="event-title">${ev.title}</div>
+            <div class="meta" style="margin-left:8px">• ${ev.start} - ${ev.end}</div>
+            <div class="event-actions" style="display:flex;align-items:center;margin-left:auto">
+              <div style="text-align:right;font-size:13px" class="muted">In <span class="countdown" id="cd-${ev.id}">--</span></div>
+              <button class="btn btn-ghost" style="margin-left:12px" onclick="openDetails('${ev.id}')">Details</button>
+              <button class="btn btn-primary" style="margin-left:8px" onclick="openRegister('${ev.id}')">Register</button>
+            </div>
+          </div>
+          <p class="muted" style="margin:8px 0 0">${ev.description || ''}</p>
+          <div style="margin-top:8px">${(ev.performers || []).map(pid=>`<button class="artist-btn" onclick="openArtist('${pid}')">${ARTISTS[pid]?.name||pid}</button>`).join(' ')}</div>
+        </div>
+      </div>
+    `;
+    eventsListEl.appendChild(div);
+
+    // setup countdown interval
+    const cdEl = document.getElementById(`cd-${ev.id}`);
+    if(cdEl){
+      const update = ()=>{
+        const now = new Date();
+        const target = toDateISO(ev.date, ev.start || '00:00');
+        const diff = target - now;
+        if(diff <= 0){ cdEl.textContent = 'Started'; return; }
+        const days = Math.floor(diff/(1000*60*60*24));
+        const hours = Math.floor((diff/(1000*60*60))%24);
+        const mins = Math.floor((diff/(1000*60))%60);
+        cdEl.textContent = `${days}d ${hours}h ${mins}m`;
+      };
+      update();
+      countdownTimers[ev.id] = setInterval(update, 60*1000); // update every minute
+    }
+  });
+}
+
+/* ======= Modals & interactions ======= */
+const modalRoot = document.getElementById('modal-root');
+
+function closeModal(){
+  modalRoot.style.display = 'none';
+  modalRoot.innerHTML = '';
+}
+
+function openDetails(eventId){
+  const ev = EVENTS.find(x=>x.id===eventId);
+  if(!ev) return alert('Event not found');
+  modalRoot.style.display = 'block';
+  modalRoot.innerHTML = `
+    <div class="overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3>${ev.title}</h3>
+            <div class="muted">${ev.venue} • ${formatDate(ev.date)} • ${ev.start} - ${ev.end}</div>
+          </div>
+          <button class="close" onclick="closeModal()">✕</button>
+        </div>
+        <p style="margin-top:12px">${ev.description || ''}</p>
+        <div style="margin-top:12px">
+          <h4 style="margin:0 0 6px 0">Performers</h4>
+          <div>${(ev.performers || []).map(pid=>`<button class="artist-btn" onclick="openArtist('${pid}', true)">${ARTISTS[pid]?.name||pid}</button>`).join(' ')}</div>
+        </div>
+
+        <div style="margin-top:12px;display:flex;gap:10px">
+          <button class="btn btn-primary" onclick="openRegister('${ev.id}')">Register</button>
+          <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// registration modal
+function openRegister(eventId){
+  const ev = EVENTS.find(x=>x.id===eventId);
+  if(!ev) return alert('Event not found');
+  modalRoot.style.display = 'block';
+  const regs = REGS[eventId] || [];
+  modalRoot.innerHTML = `
+    <div class="overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h3>Register for: ${ev.title}</h3><div class="muted">${formatDate(ev.date)} • ${ev.venue}</div></div>
+          <button class="close" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <label>Name <input id="reg-name" placeholder="Your full name" /></label>
+          <label>Email <input id="reg-email" placeholder="you@example.com" /></label>
+          <div style="margin-top:8px;display:flex;gap:8px">
+            <button class="btn btn-primary" id="reg-submit">Submit</button>
+            <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+          </div>
+        </div>
+
+        <div style="margin-top:14px">
+          <h4 style="margin:0 0 6px 0">Registrations (${regs.length})</h4>
+          <div class="regs-list" id="regs-list">${regs.map(r=>`<div style="padding:6px 0;border-bottom:1px dashed #f3f4f6"><strong>${r.name}</strong><div class="muted">${r.email} • ${new Date(r.time).toLocaleString()}</div></div>`).join('') || '<div class="muted">No registrations yet</div>'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('reg-submit').onclick = ()=>{
+    const name = document.getElementById('reg-name').value.trim();
+    const email = document.getElementById('reg-email').value.trim();
+    if(!name || !email) return alert('Please provide name and email');
+    const entry = { name, email, time: new Date().toISOString() };
+    REGS[eventId] = REGS[eventId] ? [entry, ...REGS[eventId]] : [entry];
+    saveRegs(REGS);
+    // update UI in modal
+    const el = document.getElementById('regs-list');
+    el.innerHTML = REGS[eventId].map(r=>`<div style="padding:6px 0;border-bottom:1px dashed #f3f4f6"><strong>${r.name}</strong><div class="muted">${r.email} • ${new Date(r.time).toLocaleString()}</div></div>`).join('');
+    alert('Registered! (demo — saved locally)');
+    document.getElementById('reg-name').value=''; document.getElementById('reg-email').value='';
+    // also re-render upcoming/reg counts if needed
+  };
+}
+
+// artist modal
+function openArtist(artistId, fromModal=false){
+  const a = ARTISTS[artistId];
+  if(!a) return alert('Artist not found');
+  // if called from inside another modal, allow nested presentation by replacing modalRoot
+  modalRoot.style.display = 'block';
+  modalRoot.innerHTML = `
+    <div class="overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <h3>${a.name}</h3>
+            <div class="muted">${a.bio}</div>
+          </div>
+          <button class="close" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4 style="margin:0 0 6px 0">Socials</h4>
+          <div class="muted">${Object.keys(a.socials || {}).length ? Object.entries(a.socials).map(([k,v])=>`<div><a href="${v}" target="_blank">${k}</a></div>`).join('') : 'No socials provided'}</div>
+        </div>
+
+        <div style="margin-top:12px">
+          <h4 style="margin:0 0 6px 0">Events with this artist</h4>
+          <div class="muted">${EVENTS.filter(ev=>(ev.performers||[]).includes(artistId)).map(ev=>`<div style="padding:6px 0;border-bottom:1px dashed #f3f4f6"><strong>${ev.title}</strong><div class="muted">${formatDate(ev.date)} • ${ev.venue}</div></div>`).join('') || 'No events yet'}</div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+/* ======= Admin panel (simple) ======= */
+const adminBtn = document.getElementById('open-admin');
+adminBtn.addEventListener('click', ()=>openAdmin());
+
+function openAdmin(){
+  modalRoot.style.display = 'block';
+  modalRoot.innerHTML = `
+    <div class="overlay" onclick="closeModal()">
+      <div class="modal" onclick="event.stopPropagation()">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div><h3>Admin — Add Event (demo)</h3><div class="muted">Adds events to local demo storage</div></div>
+          <button class="close" onclick="closeModal()">✕</button>
+        </div>
+
+        <div style="margin-top:10px">
+          <label>Title <input id="adm-title" /></label>
+          <div class="form-row" style="margin-top:8px">
+            <label style="flex:1">Date <input id="adm-date" type="date" /></label>
+            <label style="flex:1">Start <input id="adm-start" type="time" /></label>
+          </div>
+          <label style="margin-top:8px">Venue <input id="adm-venue" /></label>
+          <label style="margin-top:8px">Description <textarea id="adm-desc" rows="3"></textarea></label>
+
+          <div style="margin-top:10px;display:flex;gap:8px">
+            <button class="btn btn-primary" id="adm-add">Add Event</button>
+            <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+          </div>
+
+          <div style="margin-top:12px">
+            <h4 style="margin:0 0 6px 0">Existing events</h4>
+            <div class="muted" id="adm-events-list">${EVENTS.map(ev=>`<div style="padding:6px 0;border-bottom:1px dashed #f3f4f6"><strong>${ev.title}</strong><div class="muted">${ev.date} • ${ev.venue}</div></div>`).join('')}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('adm-add').onclick = ()=>{
+    const title = document.getElementById('adm-title').value.trim();
+    const date = document.getElementById('adm-date').value;
+    const start = document.getElementById('adm-start').value || '18:00';
+    const venue = document.getElementById('adm-venue').value.trim() || 'TBD';
+    const desc = document.getElementById('adm-desc').value.trim();
+    if(!title || !date) return alert('Title & date required');
+    const newE = { id:'e'+Math.random().toString(36).slice(2,9), title, date, start, end:'20:00', venue, performers:[], description:desc };
+    EVENTS.push(newE);
+    saveEvents(EVENTS);
+    renderEvents(document.getElementById('search').value || '');
+    renderUpcoming();
+    // update admin list
+    const admList = document.getElementById('adm-events-list');
+    admList.innerHTML = EVENTS.map(ev=>`<div style="padding:6px 0;border-bottom:1px dashed #f3f4f6"><strong>${ev.title}</strong><div class="muted">${ev.date} • ${ev.venue}</div></div>`).join('');
+    alert('Event added (demo). To persist across devices use a backend.');
+  };
+}
+
+/* ======= Search ======= */
+const searchInput = document.getElementById('search');
+searchInput.addEventListener('input', ()=> renderEvents(searchInput.value));
+
+/* ======= Initialize ======= */
+function init(){
+  renderGallery();
+  renderFeaturedArtist();
+  renderUpcoming();
+  renderEvents();
+}
+init();
+
+/* ======= Expose helpers to global for inline onclick handlers ======= */
+window.openDetails = openDetails;
+window.openRegister = openRegister;
+window.openArtist = openArtist;
+window.openAdmin = openAdmin;
+window.closeModal = closeModal;
+
+</script>
+</body>
+</html>
